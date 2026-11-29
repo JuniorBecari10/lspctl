@@ -115,6 +115,7 @@ pub fn write_shim(
         perms.set_mode(perms.mode() | 0o111);
         fs::set_permissions(output, perms)?;
     }
+
     #[cfg(windows)]
     {
         use std::fs;
@@ -122,10 +123,10 @@ pub fn write_shim(
         let cmd_path = output.with_extension("cmd");
         let args_str = extra_args.join(" ");
 
-        let env_str = env
+        let env_str: String = env
             .iter()
             .map(|(key, value)| format!("set \"{key}={value}\"\r\n"))
-            .collect::<String>();
+            .collect();
 
         let script = format!(
             "@echo off\r\n\

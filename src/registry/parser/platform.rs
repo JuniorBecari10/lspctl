@@ -73,6 +73,6 @@ pub fn convert_platforms(platforms: Option<Vec<String>>) -> anyhow::Result<Vec<P
     platforms
         .iter()
         .map(|s| get_platform(s))
-        .collect::<anyhow::Result<Vec<Vec<Platform>>>>()
+        .collect::<anyhow::Result<Vec<_>>>()
         .map(|nested| nested.into_iter().flatten().collect())
 }
