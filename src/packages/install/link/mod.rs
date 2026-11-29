@@ -12,7 +12,7 @@ use std::{
 use crate::{
     paths,
     registry::model::{Build, PackageManager, ResolvedDownloads, ResolvedEntry},
-    state::Executables,
+    state::Links,
 };
 
 pub fn link_manager(
@@ -21,7 +21,7 @@ pub fn link_manager(
     pkg_path: &Path,
     tmp_pkg_path: &Path,
     output: &[PathBuf],
-) -> anyhow::Result<HashMap<String, Executables>> {
+) -> anyhow::Result<HashMap<String, Links>> {
     let hash_map = entry.bin.clone().unwrap_or_default();
     let bins = hash_map.keys().map(String::as_str).collect();
 
@@ -44,7 +44,7 @@ pub fn link_asset_and_download(
     entry: &ResolvedEntry,
     pkg_path: &Path,
     output: &[PathBuf],
-) -> anyhow::Result<HashMap<String, Executables>> {
+) -> anyhow::Result<HashMap<String, Links>> {
     let mut map = HashMap::new();
 
     for (name, value) in entry.bin.iter().flatten() {
@@ -54,12 +54,13 @@ pub fn link_asset_and_download(
         };
 
         let bin = get_target(&paths::bin_dir())?;
-        let links = output
+        let mut links = output
             .iter()
             .map(|dir| get_target(dir))
             .collect::<anyhow::Result<Vec<_>>>()?;
 
-        map.insert(name.clone(), Executables { bin, links });
+        links.push(bin);
+        map.insert(name.clone(), links);
     }
 
     Ok(map)
@@ -70,6 +71,6 @@ pub fn link_build(
     build: &Build,
     pkg_path: &Path,
     output: &[PathBuf],
-) -> anyhow::Result<HashMap<String, Executables>> {
+) -> anyhow::Result<HashMap<String, Links>> {
     anyhow::bail!("todo")
 }

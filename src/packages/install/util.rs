@@ -17,7 +17,7 @@ use crate::{
     log::{self, Format},
     note, paths,
     registry::model::{PackageManager, Purl},
-    state::{Executables, InstalledPackage},
+    state::InstalledPackage,
 };
 
 enum ArchiveKind {
@@ -479,14 +479,14 @@ pub fn commit_package(name: &str, previous: Option<&InstalledPackage>) -> anyhow
     let to = paths::packages_dir().join(name);
 
     if let Some(old) = previous {
-        for shim_path in old.bin.values().flat_map(Executables::iter) {
+        for shim_path in old.links.values().flatten() {
             match fs::remove_file(shim_path) {
                 Ok(()) => {}
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
 
                 Err(e) => {
                     return Err(e).context(format!(
-                        "failed to remove old shim {}",
+                        "failed to remove old link {}",
                         shim_path.display().quote()
                     ));
                 }

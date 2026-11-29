@@ -25,8 +25,10 @@ struct Cli {
 
 // TODO: add recover command
 // add tui command
-// add fix command, which just runs what runs on every startup: clean obsolete data and try to fix some issues,
+// add fix command, which just runs what runs on every startup and some things: clean obsolete data and try to fix some issues,
 // like if the state file is invalid, suggest cleaning everything and reinstalling every package?
+// add info-installed command, which shows the package(s)' name and install time and their links (add / remove links after install)
+// also allow renaming links (unsafe operation; warn the user)
 #[derive(Subcommand)]
 enum Command {
     /// Install packages

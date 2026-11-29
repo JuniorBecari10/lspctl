@@ -13,12 +13,12 @@ use colored::Colorize;
 
 use crate::{
     disk,
-    log::{self, Format},
+    log::Format,
     note, paths,
     registry::model::{
         self, Asset, Build, PackageManager, ResolvedDownloads, ResolvedEntry, ResolvedVariant,
     },
-    state::{Executables, State},
+    state::{Links, State},
 };
 
 pub fn install(entry: &ResolvedEntry, state: &mut State, output: &[PathBuf]) -> anyhow::Result<()> {
@@ -39,7 +39,11 @@ pub fn install(entry: &ResolvedEntry, state: &mut State, output: &[PathBuf]) -> 
         output,
     )?;
 
-    state.add_entry(entry, bins);
+    state.add_entry(
+        entry,
+        bins,
+        entry.bin.iter().flat_map(|b| b.keys()).cloned().collect(),
+    );
     Ok(())
 }
 
@@ -61,7 +65,7 @@ fn make_links(
     pkg_path: &Path,
     tmp_pkg_path: &Path,
     output: &[PathBuf],
-) -> anyhow::Result<HashMap<String, Executables>> {
+) -> anyhow::Result<HashMap<String, Links>> {
     match &entry.source.variant {
         ResolvedVariant::PackageManager {
             manager,

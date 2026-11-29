@@ -2,20 +2,14 @@ use std::fs;
 
 use anyhow::Context;
 
-use crate::{
-    disk,
-    log::Format,
-    paths,
-    registry::model::util,
-    state::{Executables, State},
-};
+use crate::{disk, log::Format, paths, registry::model::util, state::State};
 
 pub fn remove(name: &str, state: &mut State) -> anyhow::Result<()> {
     let state_entry = state
         .get_package(name)
         .ok_or_else(|| anyhow::anyhow!("Package {} is not installed", name.quote()))?;
 
-    for file in state_entry.bin.values().flat_map(Executables::iter) {
+    for file in state_entry.links.values().flatten() {
         match fs::remove_file(file) {
             Ok(()) => {}
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}

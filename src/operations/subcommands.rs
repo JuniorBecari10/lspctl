@@ -244,6 +244,7 @@ pub fn list_packages(
     OperationResult::Success
 }
 
+// TODO: if there are packages installed, warn the user that the symlinks may become stale and will not be removed
 pub fn delete(
     path: &Path,
     already_absent_msg: &str,
@@ -357,22 +358,18 @@ pub fn sync_packages(
                 return OperationResult::Failure;
             }
 
-            // TODO: there is a bug here. it treats the files here as directories, so the symlinking process will create folder/gopls/gopls instead of folder/gopls.
-            let outputs = entries
+            let outputs: Vec<_> = entries
                 .iter()
                 .flat_map(|e| {
                     {
-                        state.get_package(&e.name).map(|pkg| {
-                            pkg.bin
-                                .values()
-                                .map(|v| v.links.clone())
-                                .collect::<Vec<_>>()
-                        })
+                        state
+                            .get_package(&e.name)
+                            .map(|pkg| pkg.links.values().cloned())
                     }
                     .unwrap_or_default()
                 })
                 .flatten()
-                .collect::<Vec<_>>();
+                .collect();
 
             dbg!(&outputs);
 

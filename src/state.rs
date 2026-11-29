@@ -1,5 +1,3 @@
-mod util;
-
 use std::{
     collections::{
         HashMap,
@@ -19,9 +17,8 @@ use crate::{
     registry::model::{InstallKind, ResolvedEntry},
 };
 
-// only change this after launch and after introducing a breaking change to the registry state.
-// TODO: add the backwards compatibility promise (having an older version will always work)?
-const SCHEMA_VERSION: u32 = 2;
+// only change this after introducing a breaking change to the registry state.
+const SCHEMA_VERSION: u32 = 0;
 
 #[derive(Serialize, Deserialize, Debug, Default)]
 pub struct State {
@@ -30,20 +27,16 @@ pub struct State {
     installed: HashMap<String, InstalledPackage>,
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone)]
-pub struct Executables {
-    pub bin: PathBuf,
-
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub links: Vec<PathBuf>,
-}
+// paths of all the links of any binary this may have
+pub type Links = Vec<PathBuf>;
 
 #[derive(Serialize, Deserialize, Debug)]
 pub struct InstalledPackage {
     pub version: String,
     pub install_kind: InstallKind,
-    pub bin: HashMap<String, Executables>,
+    pub links: HashMap<String, Links>,
     pub install_time: String,
+    pub bin_names: Vec<String>,
 }
 
 impl State {
@@ -87,14 +80,20 @@ impl State {
         disk::write_file_atomic_contents(&paths::state_file(), &contents, true)
     }
 
-    pub fn add_entry(&mut self, e: &ResolvedEntry, bin: HashMap<String, Executables>) {
+    pub fn add_entry(
+        &mut self,
+        e: &ResolvedEntry,
+        bin: HashMap<String, Links>,
+        bin_names: Vec<String>,
+    ) {
         self.installed.insert(
             e.name.clone(),
             InstalledPackage {
                 version: e.source.purl.version.clone(),
                 install_kind: e.source.purl.kind,
-                bin,
+                links: bin,
                 install_time: global::time_now(),
+                bin_names,
             },
         );
     }
