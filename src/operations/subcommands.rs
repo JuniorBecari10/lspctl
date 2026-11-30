@@ -24,6 +24,7 @@ use crate::{
 
 type ActionFn = fn(Entry, &Platform, &mut State, &[PathBuf]) -> Result<(), anyhow::Error>;
 
+// if action is sync, treat output as files and not directories
 fn execute_entries(
     entries: Vec<Entry>,
     orphaned: &[String],
@@ -358,6 +359,7 @@ pub fn sync_packages(
                 return OperationResult::Failure;
             }
 
+            // this should be called links
             let outputs: Vec<_> = entries
                 .iter()
                 .flat_map(|e| {
@@ -370,8 +372,6 @@ pub fn sync_packages(
                 })
                 .flatten()
                 .collect();
-
-            dbg!(&outputs);
 
             if matches!(yes, AcceptSync::YesWithPackages) {
                 execute_entries(

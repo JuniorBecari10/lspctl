@@ -1,6 +1,7 @@
 use std::path::PathBuf;
 
 use crate::{
+    operations::util::OutputMode,
     packages,
     registry::{
         model::{Entry, Platform},
@@ -9,17 +10,13 @@ use crate::{
     state::State,
 };
 
-// this mutates and writes state down
 pub fn install_pkg(
     e: Entry,
     host: &Platform,
     state: &mut State,
     output: &[PathBuf],
 ) -> anyhow::Result<()> {
-    let entry = resolver::resolve_entry(e, host)?;
-    packages::install(&entry, state, output)?;
-
-    state.save()
+    install(e, host, state, output, OutputMode::Directory)
 }
 
 // this function has some extra arguments for it to be accepted in 'run_action' despite not using them
@@ -32,11 +29,6 @@ pub fn remove_pkg(
     remove(&e.name, state)
 }
 
-pub fn remove(name: &str, state: &mut State) -> anyhow::Result<()> {
-    packages::remove(name, state)?;
-    state.save()
-}
-
 // remove and install it again
 pub fn sync_pkg(
     e: Entry,
@@ -44,6 +36,27 @@ pub fn sync_pkg(
     state: &mut State,
     output: &[PathBuf],
 ) -> anyhow::Result<()> {
-    remove(&e.name, state)?;
-    install_pkg(e, host, state, output)
+    remove(&e.name, state)?; // should we remove, since this will leave a half-state if an error occurs?
+    install(e, host, state, output, OutputMode::File)
+}
+
+// ---
+
+// this mutates and writes state down
+pub fn install(
+    e: Entry,
+    host: &Platform,
+    state: &mut State,
+    output: &[PathBuf],
+    output_mode: OutputMode,
+) -> anyhow::Result<()> {
+    let entry = resolver::resolve_entry(e, host)?;
+    packages::install(&entry, state, output, output_mode)?;
+
+    state.save()
+}
+
+pub fn remove(name: &str, state: &mut State) -> anyhow::Result<()> {
+    packages::remove(name, state)?;
+    state.save()
 }

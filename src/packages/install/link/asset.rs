@@ -41,11 +41,13 @@ fn get_wrapper(wrapper: &str) -> Option<(&str, &[&str])> {
 }
 
 pub fn get_target(name: &str, value: &str, bin: &Path, pkg_path: &Path) -> anyhow::Result<PathBuf> {
+    // ex.: node:file.js
     match value.split_once(':') {
         // no scheme, value points to a runnable binary already,
         // so we only need to link it in the 'bin' folder.
         None => {
             let target = pkg_path.join(value);
+
             if !target.exists() {
                 anyhow::bail!(
                     "Expected binary {} at {} but it doesn't exist after extraction",
@@ -58,6 +60,7 @@ pub fn get_target(name: &str, value: &str, bin: &Path, pkg_path: &Path) -> anyho
             Ok(bin.into())
         }
 
+        // there is a wrapper. write a shim (script to run the file using the specified interpreter)
         Some((wrapper, path)) => {
             let target = pkg_path.join(path);
             let (interpreter, args) = get_wrapper(wrapper).ok_or_else(|| {

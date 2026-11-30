@@ -1,4 +1,7 @@
-use std::{collections::HashSet, path::PathBuf};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+};
 
 use colored::Colorize;
 use dialoguer::Confirm;
@@ -19,6 +22,21 @@ use crate::{
 
 const SUGGESTION_THRESHOLD: f64 = 0.7;
 const MAX_SUGGESTIONS: usize = 3;
+
+#[derive(Copy, Clone, Debug)]
+pub enum OutputMode {
+    Directory,
+    File,
+}
+
+impl OutputMode {
+    pub fn join_if_dir(&self, a: &Path, b: impl AsRef<Path>) -> PathBuf {
+        match self {
+            OutputMode::Directory => a.join(b),
+            OutputMode::File => a.into(),
+        }
+    }
+}
 
 pub enum AcceptSync {
     No,
