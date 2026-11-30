@@ -36,7 +36,7 @@ pub fn sync_pkg(
     state: &mut State,
     output: &[PathBuf],
 ) -> anyhow::Result<()> {
-    remove(&e.name, state)?; // should we remove, since this will leave a half-state if an error occurs?
+    // remove(&e.name, state)?; // should we remove, since this will leave a half-state if an error occurs?
     install(e, host, state, output, OutputMode::File)
 }
 
