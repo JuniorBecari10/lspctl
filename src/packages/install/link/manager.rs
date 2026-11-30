@@ -54,6 +54,7 @@ fn link_with(
     Ok(map)
 }
 
+// TODO: join output and output_mode in a single struct called Output
 fn link(
     bins: &[&str],
     bin_path: &Path,
