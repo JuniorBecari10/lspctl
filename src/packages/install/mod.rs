@@ -23,6 +23,7 @@ use crate::{
     state::{Links, State},
 };
 
+// TODO: test installation (and sync) with a registry so old that it doesn't even have it listed
 pub fn install(
     entry: &ResolvedEntry,
     state: &mut State,
