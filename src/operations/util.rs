@@ -9,7 +9,6 @@ use dialoguer::Confirm;
 use crate::{
     end, end_error, header,
     log::Format,
-    note,
     operations::model::{Action, Marker, OperationResult, PackageSelection, VersionDisplay},
     registry::{
         self,
@@ -158,10 +157,6 @@ pub fn filter_registry_print(
 
 pub const fn plural<'a>(count: i32, singular: &'a str, plural: &'a str) -> &'a str {
     if count == 1 { singular } else { plural }
-}
-
-const fn plural_packages(count: usize) -> &'static str {
-    plural(count as i32, "package", "packages")
 }
 
 pub fn write_entries(
@@ -357,19 +352,20 @@ pub fn accepted_sync(
     state: &State,
     yes: bool,
     pending_version: bool,
+    same_version: bool,
 ) -> AcceptSync {
     let action = Action::Sync;
-    let needs_sync = |e: &Entry| !Action::Sync.should_skip(state, e);
+    let needs_sync = |e: &Entry| !action.should_skip(state, e);
     let action_count = entries.iter().filter(|e| needs_sync(e)).count();
 
     if action_count == 0 {
-        if pending_version {
+        if pending_version && !same_version {
             eprintln!();
 
             if entries.is_empty() {
                 end!("No packages to sync.");
             } else {
-                end!("No packages need to be synced with the new registry version.");
+                end!("No packages need to be synced with this registry version.");
             }
 
             return if confirm(&action, yes) {
@@ -379,17 +375,14 @@ pub fn accepted_sync(
             };
         }
 
-        if entries.is_empty() {
-            end!("There are no packages to be synced.");
-        } else {
-            end!(
-                "All {} {} are already synced.",
-                entries.len(),
-                plural_packages(entries.len())
-            );
+        match entries.len() {
+            0 => end!("There are no packages to be synced."),
+            1 => end!("The package is already synced."),
+            n => end!("All {} packages are already synced.", n),
         }
 
-        return AcceptSync::YesNoPackages;
+        // version is same and no packages to sync: nothing to ask, bail out
+        return AcceptSync::No;
     }
 
     header!(
@@ -400,6 +393,7 @@ pub fn accepted_sync(
 
     print_sync_table(entries, state, needs_sync);
 
+    // version may be different, but with packages to sync. needs confirmation either way
     if confirm(&action, yes) {
         AcceptSync::YesWithPackages
     } else {
@@ -418,12 +412,15 @@ pub fn accepted_action(
     let action_count = pkgs.iter().filter(|e| will_act(action, state, e)).count();
 
     if action_count == 0 {
-        end!(
-            "All {} {} are already {}.",
-            pkgs.len(),
-            plural_packages(pkgs.len()),
-            action.past_participle()
-        );
+        match pkgs.len() {
+            0 => end!("There are no packages to be {}.", action.past_participle()),
+            1 => end!("The package is already {}.", action.past_participle()),
+            n => end!(
+                "All {} packages are already {}.",
+                n,
+                action.past_participle()
+            ),
+        }
 
         return false;
     }
@@ -520,22 +517,22 @@ pub fn resolve_release(version: ReleaseVersion) -> anyhow::Result<DownloadedRele
     })
 }
 
-pub fn announce_pending_version(release: &Release, is_latest: bool, state: &State) {
+// returns true if the current version is the one you want to install
+pub fn announce_pending_version(release: &Release, is_latest: bool, state: &State) -> bool {
     let is_installed = release.tag == state.registry_tag;
 
-    step!(
-        "Version to be set for registry: {}{}{}",
-        release.tag.quote(),
-        latest_marker(is_latest),
-        installed_marker(is_installed)
-    );
-
     if is_installed {
-        note!(
-            "{} Version already installed; proceeding will re-download the same registry.",
-            "[!]".yellow()
+        end!("Version already installed; no need for re-installation.")
+    } else {
+        step!(
+            "Version to be set for registry: {}{}{}",
+            release.tag.quote(),
+            latest_marker(is_latest),
+            installed_marker(is_installed)
         );
     }
+
+    is_installed
 }
 
 // TODO: don't perform the action if the registry is the same.

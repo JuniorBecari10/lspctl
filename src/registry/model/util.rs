@@ -175,8 +175,9 @@ fn get_install_kind(s: &str) -> Option<InstallKind> {
     }
 }
 
-// TODO: apply the Windows restriction to all OSs,
+// apply the Windows restriction to all OSs,
 // since the user may want to sync between the two filesystems?
+// maybe no, perhaps we return to this if such case actually exists.
 
 /// this sanitizes a string to be valid as a file/directory name on your target OS.
 /// this has conditional code that rejects more names in Windows, but '/' is blocked everywhere.

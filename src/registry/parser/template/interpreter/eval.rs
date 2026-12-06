@@ -57,7 +57,7 @@ fn resolve_path(segs: &[String], ctx_json: &serde_json::Value) -> anyhow::Result
         }
     }
 
-    // TODO: if needed, treat Null here as "" as well
+    // NOTE: if needed, treat Null here as "" as well
     match cur {
         serde_json::Value::String(s) => Ok(s.clone()),
         other => anyhow::bail!("Path {} is not a string: {other}", segs.join(".").quote()),
@@ -141,7 +141,7 @@ fn apply_filter(f: &Filter, input: Value, ctx_json: &serde_json::Value) -> anyho
     }
 }
 
-// TODO: use the internal Platform struct?
+// currently there's only "win" in registry
 fn current_platform_matches(name: &str) -> bool {
     let os = std::env::consts::OS;
 

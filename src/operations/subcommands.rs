@@ -283,6 +283,7 @@ pub fn delete(
 }
 
 // TODO: add search for registry versions
+// have the --force option to download it anyway?
 pub fn set_registry_version(version: &str, yes: bool) -> OperationResult {
     let (_, _, mut state, _lock) = prelude::prelude();
 
@@ -294,9 +295,9 @@ pub fn set_registry_version(version: &str, yes: bool) -> OperationResult {
         }
     };
 
-    util::announce_pending_version(&pending.release, pending.is_latest, &state);
+    let same_version = util::announce_pending_version(&pending.release, pending.is_latest, &state);
 
-    if !util::confirm_action("Confirm action?", yes) {
+    if same_version || !util::confirm_action("Confirm action?", yes) {
         return OperationResult::Success;
     }
 
@@ -318,12 +319,15 @@ pub fn sync_packages(
                 return OperationResult::Failure;
             }
         },
+
+        // same as current version, since it's omitted from the command
         None => None,
     };
 
-    if let Some(p) = &pending {
-        util::announce_pending_version(&p.release, p.is_latest, &state);
-    }
+    let same_version = match &pending {
+        Some(p) => util::announce_pending_version(&p.release, p.is_latest, &state),
+        None => true,
+    };
 
     let sync_registry = match &pending {
         Some(p) => match registry::parse_registry_from_bytes(&p.bytes) {
@@ -348,10 +352,11 @@ pub fn sync_packages(
         }
     };
 
-    match util::accepted_sync(&entries, &state, yes, pending.is_some()) {
+    match util::accepted_sync(&entries, &state, yes, pending.is_some(), same_version) {
         AcceptSync::No => OperationResult::Success,
 
         yes @ (AcceptSync::YesWithPackages | AcceptSync::YesNoPackages) => {
+            // if version is different, then sync
             if let Some(p) = pending
                 && let OperationResult::Failure =
                     util::commit_registry(p.release, &p.bytes, &mut state)

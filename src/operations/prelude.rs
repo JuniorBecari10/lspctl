@@ -13,7 +13,9 @@ use crate::{
     step,
 };
 
-// TODO: register the PID, user and date/time of access inside the lock file?
+// register the PID, user and date/time of access inside the lock file?
+// maybe that's not needed, since the OS already register those things itself
+// when we made the syscall (libc's flock) to lock the file
 pub struct ProcessLock {
     _file: File,
 }
@@ -68,7 +70,7 @@ fn create_registry() -> Option<String> {
 
 // ---
 
-// when the lock is released, the file is not deleted, it is only unlocked.
+// when the lock is released, the file is not deleted, it is only unlocked (libc's funlock).
 // so another process can use it again without recreating the file.
 pub fn acquire_lock() -> ProcessLock {
     let path = paths::lock_file();
