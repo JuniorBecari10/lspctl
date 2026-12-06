@@ -54,16 +54,15 @@ fn link_with(
     Ok(map)
 }
 
-// TODO: join output and output_mode in a single struct called Output
 fn link(
     bins: &[&str],
     bin_path: &Path,
     output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
+    dbg!(bins, bin_path);
     link_with(bins, bin_path, output, |name, file, dir, output_mode| {
         let target = output_mode.join_if_dir(dir, name);
 
-        // TODO: test with more than one package at once
         disk::link_files(file, &target)?;
         Ok(target)
     })

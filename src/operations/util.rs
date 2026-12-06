@@ -548,8 +548,6 @@ pub fn announce_pending_version(release: &Release, is_latest: bool, state: &Stat
     is_installed
 }
 
-// TODO: don't perform the action if the registry is the same.
-// or do it, maybe optionally and to keep consistency bring --force back.
 pub fn commit_registry(release: Release, bytes: &[u8], state: &mut State) -> OperationResult {
     if let Err(e) = registry::write_registry_to_disk(bytes) {
         end_error!("Cannot save new registry: {e}");

@@ -262,7 +262,6 @@ pub fn list_packages(
     OperationResult::Success
 }
 
-// TODO: if there are packages installed, warn the user that the symlinks may become stale and will not be removed
 pub fn delete(
     path: &Path,
     already_absent_msg: &str,
@@ -300,7 +299,8 @@ pub fn delete(
 }
 
 // TODO: add search for registry versions
-// have the --force option to download it anyway?
+// have the --force option to download it anyway for consistency?
+// have this for packages as well?
 pub fn set_registry_version(version: &str, yes: bool) -> OperationResult {
     let (_, _, mut state, _lock) = prelude::prelude();
 

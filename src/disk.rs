@@ -166,7 +166,8 @@ pub fn make_writable_recursive(dir: &Path) -> anyhow::Result<()> {
     Ok(())
 }
 
-// TODO: move this elsewhere, such as a web module?
+// move this elsewhere, such as a web module?
+// perhaps, if some day there are more web-related functions
 pub fn perform_request(url: &str) -> anyhow::Result<(BodyReader<'static>, u64)> {
     if !url.starts_with("https://") {
         anyhow::bail!("This only performs 'https' requests. URL: {}.", url.quote());

@@ -101,11 +101,16 @@ pub fn delete_lockfile(flags: DeleteFlags) -> OperationResult {
     )
 }
 
+// only show the link warning is indeed there are links?
+// the problem is that this doesn't read the registry
 pub fn delete_all(flags: DeleteFlags) -> OperationResult {
     subcommands::delete(
         &paths::root_dir(),
         "All data is already not present.",
-        &format!("This will delete all data related to {}.", consts::APP_NAME),
+        &format!(
+            "This will delete all data related to {}, and all links to executables outside this folder will become stale.",
+            consts::APP_NAME
+        ),
         "Cannot delete root directory.",
         flags.yes,
         |p| fs::remove_dir_all(p),
