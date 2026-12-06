@@ -15,7 +15,7 @@ use crate::{
     disk,
     log::Format,
     note,
-    operations::util::OutputMode,
+    operations::util::{Output, OutputMode},
     paths,
     registry::model::{
         self, Asset, Build, PackageManager, ResolvedDownloads, ResolvedEntry, ResolvedVariant,
@@ -24,12 +24,7 @@ use crate::{
 };
 
 // TODO: test installation (and sync) with a registry so old that it doesn't even have it listed
-pub fn install(
-    entry: &ResolvedEntry,
-    state: &mut State,
-    output: &[PathBuf],
-    output_mode: OutputMode,
-) -> anyhow::Result<()> {
+pub fn install(entry: &ResolvedEntry, state: &mut State, output: Output<'_>) -> anyhow::Result<()> {
     let name_path = model::util::sanitize_path_component(&entry.name);
 
     let tmp_pkg_path = paths::tmp_package_dir(&name_path);
@@ -45,7 +40,6 @@ pub fn install(
         &paths::package_dir(&name_path),
         &tmp_pkg_path,
         output,
-        output_mode,
     )?;
 
     state.add_entry(
@@ -73,23 +67,16 @@ fn make_links(
     entry: &ResolvedEntry,
     pkg_path: &Path,
     tmp_pkg_path: &Path,
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
     match &entry.source.variant {
         ResolvedVariant::PackageManager {
             manager,
             extra_packages: _,
-        } => link::link_manager(entry, *manager, pkg_path, tmp_pkg_path, output, output_mode),
+        } => link::link_manager(entry, *manager, pkg_path, tmp_pkg_path, output),
 
-        ResolvedVariant::Asset(_) => {
-            link::link_asset_and_download(entry, pkg_path, output, output_mode)
-        }
-
-        ResolvedVariant::Download(_) => {
-            link::link_asset_and_download(entry, pkg_path, output, output_mode)
-        }
-
+        ResolvedVariant::Asset(_) => link::link_asset_and_download(entry, pkg_path, output),
+        ResolvedVariant::Download(_) => link::link_asset_and_download(entry, pkg_path, output),
         ResolvedVariant::Build(build) => link::link_build(entry, build, pkg_path, output),
     }
 }

@@ -132,12 +132,29 @@ pub fn run_action(
         return OperationResult::Success;
     }
 
-    if !util::accepted_action(&entries, &orphaned, yes, &action, &state, &output) {
+    let Some(canonicalized_output) = util::canonicalize_all(&output) else {
+        return OperationResult::Failure;
+    };
+
+    if !util::accepted_action(
+        &entries,
+        &orphaned,
+        yes,
+        &action,
+        &state,
+        &canonicalized_output,
+    ) {
         return OperationResult::Success;
     }
 
     execute_entries(
-        entries, &orphaned, &action, output, op, &platform, &mut state,
+        entries,
+        &orphaned,
+        &action,
+        canonicalized_output,
+        op,
+        &platform,
+        &mut state,
     )
 }
 

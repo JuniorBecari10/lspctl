@@ -3,7 +3,7 @@ use anyhow::Context;
 use crate::{
     disk,
     log::Format,
-    operations::util::OutputMode,
+    operations::util::{Output, OutputMode},
     packages::{install::link::asset::write_shim, link::util},
     paths,
     state::Links,
@@ -20,8 +20,7 @@ use std::{
 fn link_with(
     bins: &[&str],
     bin_path: &Path, // the actual binary location
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
     place: impl Fn(&str, &Path, &Path, OutputMode) -> anyhow::Result<PathBuf>, // (name, source, target_dir / file, output_mode)
 ) -> anyhow::Result<HashMap<String, Links>> {
     let files = disk::list_files(bin_path)?;
@@ -43,8 +42,9 @@ fn link_with(
 
         // link in outputs
         let mut links = output
+            .output
             .iter()
-            .map(|dir_or_file| place(&name, &file, dir_or_file, output_mode))
+            .map(|dir_or_file| place(&name, &file, dir_or_file, output.mode))
             .collect::<anyhow::Result<Vec<_>>>()?;
 
         links.push(bin);
@@ -58,22 +58,15 @@ fn link_with(
 fn link(
     bins: &[&str],
     bin_path: &Path,
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
-    link_with(
-        bins,
-        bin_path,
-        output,
-        output_mode,
-        |name, file, dir, output_mode| {
-            let target = output_mode.join_if_dir(dir, name);
+    link_with(bins, bin_path, output, |name, file, dir, output_mode| {
+        let target = output_mode.join_if_dir(dir, name);
 
-            // TODO: test with more than one package at once
-            disk::link_files(file, &target)?;
-            Ok(target)
-        },
-    )
+        // TODO: test with more than one package at once
+        disk::link_files(file, &target)?;
+        Ok(target)
+    })
 }
 
 // ---
@@ -81,69 +74,53 @@ fn link(
 pub fn link_npm(
     bins: Vec<&str>,
     pkg_path: &Path,
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
-    link(
-        &bins,
-        &pkg_path.join("node_modules").join(".bin"),
-        output,
-        output_mode,
-    )
+    link(&bins, &pkg_path.join("node_modules").join(".bin"), output)
 }
 
 // all package managers that use plain /bin
 pub fn link_bin(
     bins: Vec<&str>,
     pkg_path: &Path,
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
-    link(&bins, &pkg_path.join("bin"), output, output_mode)
+    link(&bins, &pkg_path.join("bin"), output)
 }
 
 // all package managers that put binaries at the root folder
 pub fn link_root(
     bins: Vec<&str>,
     pkg_path: &Path,
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
-    link(&bins, pkg_path, output, output_mode)
+    link(&bins, pkg_path, output)
 }
 
 // Gem packages need shims to isolate a Ruby environment
 pub fn link_gem(
     bins: Vec<&str>,
     pkg_path: &Path,
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
     let bin_dir = pkg_path.join("bin");
     let gem_home = pkg_path.to_string_lossy().into_owned();
 
-    link_with(
-        &bins,
-        &bin_dir,
-        output,
-        output_mode,
-        |name, file, dir, output_mode| {
-            write_shim(
-                &output_mode.join_if_dir(dir, name),
-                "ruby",
-                &[],
-                file,
-                &[("GEM_HOME", &gem_home), ("GEM_PATH", &gem_home)],
-            )
-        },
-    )
+    link_with(&bins, &bin_dir, output, |name, file, dir, output_mode| {
+        write_shim(
+            &output_mode.join_if_dir(dir, name),
+            "ruby",
+            &[],
+            file,
+            &[("GEM_HOME", &gem_home), ("GEM_PATH", &gem_home)],
+        )
+    })
 }
 
 pub fn link_pypi(
     bins: Vec<&str>,
     pkg_path: &Path,
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
     let scripts_dir = if cfg!(windows) { "Scripts" } else { "bin" };
     let bin_dir = pkg_path.join(scripts_dir);
@@ -156,46 +133,33 @@ pub fn link_pypi(
 
     let interpreter = bin_dir.join(python_bin).to_string_lossy().into_owned();
 
-    link_with(
-        &bins,
-        &bin_dir,
-        output,
-        output_mode,
-        |name, file, dir, output_mode| {
-            write_shim(
-                &output_mode.join_if_dir(dir, name),
-                &interpreter,
-                &[],
-                file,
-                &[],
-            )
-        },
-    )
+    link_with(&bins, &bin_dir, output, |name, file, dir, output_mode| {
+        write_shim(
+            &output_mode.join_if_dir(dir, name),
+            &interpreter,
+            &[],
+            file,
+            &[],
+        )
+    })
 }
 
 pub fn link_luarocks(
     bins: Vec<&str>,
     pkg_path: &Path,
     staging_path: &Path,
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
     let bin_dir = pkg_path.join("bin");
 
     util::rewrite_embedded_paths(&bin_dir, staging_path, pkg_path)?;
-    link(&bins, &bin_dir, output, output_mode)
+    link(&bins, &bin_dir, output)
 }
 
 pub fn link_composer(
     bins: Vec<&str>,
     pkg_path: &Path,
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
 ) -> anyhow::Result<HashMap<String, Links>> {
-    link(
-        &bins,
-        &pkg_path.join("vendor").join("bin"),
-        output,
-        output_mode,
-    )
+    link(&bins, &pkg_path.join("vendor").join("bin"), output)
 }

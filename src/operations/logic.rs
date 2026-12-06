@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use crate::{
-    operations::util::OutputMode,
+    operations::util::{Output, OutputMode},
     packages,
     registry::{
         model::{Entry, Platform},
@@ -16,7 +16,7 @@ pub fn install_pkg(
     state: &mut State,
     output: &[PathBuf],
 ) -> anyhow::Result<()> {
-    install(e, host, state, output, OutputMode::Directory)
+    install(e, host, state, Output::new(output, OutputMode::Directory))
 }
 
 // this function has some extra arguments for it to be accepted in 'run_action' despite not using them
@@ -36,8 +36,7 @@ pub fn sync_pkg(
     state: &mut State,
     output: &[PathBuf],
 ) -> anyhow::Result<()> {
-    // remove(&e.name, state)?; // should we remove, since this will leave a half-state if an error occurs?
-    install(e, host, state, output, OutputMode::File)
+    install(e, host, state, Output::new(output, OutputMode::File))
 }
 
 // ---
@@ -47,11 +46,10 @@ pub fn install(
     e: Entry,
     host: &Platform,
     state: &mut State,
-    output: &[PathBuf],
-    output_mode: OutputMode,
+    output: Output<'_>,
 ) -> anyhow::Result<()> {
     let entry = resolver::resolve_entry(e, host)?;
-    packages::install(&entry, state, output, output_mode)?;
+    packages::install(&entry, state, output)?;
 
     state.save()
 }

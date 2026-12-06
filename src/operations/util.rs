@@ -23,6 +23,18 @@ const SUGGESTION_THRESHOLD: f64 = 0.7;
 const MAX_SUGGESTIONS: usize = 3;
 
 #[derive(Copy, Clone, Debug)]
+pub struct Output<'a> {
+    pub output: &'a [PathBuf],
+    pub mode: OutputMode,
+}
+
+impl<'a> Output<'a> {
+    pub fn new(output: &'a [PathBuf], mode: OutputMode) -> Self {
+        Self { output, mode }
+    }
+}
+
+#[derive(Copy, Clone, Debug)]
 pub enum OutputMode {
     Directory,
     File,
@@ -155,7 +167,7 @@ pub fn filter_registry_print(
     Err(())
 }
 
-pub const fn plural<'a>(count: i32, singular: &'a str, plural: &'a str) -> &'a str {
+pub const fn plural<'a>(count: usize, singular: &'a str, plural: &'a str) -> &'a str {
     if count == 1 { singular } else { plural }
 }
 
@@ -429,7 +441,8 @@ pub fn accepted_action(
 
     if !output.is_empty() {
         step!(
-            "Directories to link the executables: {}.",
+            "{} to link the executables: {}.",
+            plural(output.len(), "Directory", "Directories"),
             output
                 .iter()
                 .map(|path| path.display().quote().to_string())
@@ -552,4 +565,21 @@ pub fn commit_registry(release: Release, bytes: &[u8], state: &mut State) -> Ope
 
     end!("Registry version set successfully.");
     OperationResult::Success
+}
+
+pub fn canonicalize_all(paths: &[PathBuf]) -> Option<Vec<PathBuf>> {
+    let mut out = Vec::with_capacity(paths.len());
+    let mut failed = false;
+
+    for p in paths {
+        match p.canonicalize() {
+            Ok(path) => out.push(path),
+            Err(e) => {
+                end!("{}: {}", p.display(), e);
+                failed = true;
+            }
+        }
+    }
+
+    if failed { None } else { Some(out) }
 }
