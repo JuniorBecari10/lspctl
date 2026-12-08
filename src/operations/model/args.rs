@@ -2,6 +2,30 @@ use std::path::PathBuf;
 
 use clap::{Args, Subcommand, ValueEnum};
 
+// TODO: add edit subcommand, to add and remove links etc.
+// rename packages?
+#[derive(Subcommand, Debug)]
+pub enum PackageSubcommand {
+    /// Install packages
+    #[command(visible_alias = "i")]
+    Install(InstallArgs),
+
+    /// Remove packages
+    #[command(visible_alias = "r", visible_alias = "rm")]
+    Remove(RemoveArgs),
+
+    /// List all packages or installed ones
+    #[command(visible_alias = "l")]
+    List(ListArgs),
+
+    /// Search all packages or installed ones
+    #[command(visible_alias = "s")]
+    Search(SearchArgs),
+
+    /// Get more information about packages
+    Info(InfoArgs),
+}
+
 // TODO: add '--all' here?
 #[derive(Args, Debug)]
 pub struct InstallArgs {
@@ -116,7 +140,7 @@ pub enum RegistrySubcommand {
     SetVersion(RegistrySetVersionArgs),
 
     /// Sync packages to registry
-    #[command(visible_alias = "s")]
+    #[command(visible_alias = "s", visible_alias = "sy")]
     Sync(RegistrySyncArgs),
 
     /// Print currently installed registry

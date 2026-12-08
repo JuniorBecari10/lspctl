@@ -359,19 +359,21 @@ fn print_sync_table(entries: &[Entry], state: &State, needs_sync: impl Fn(&Entry
     table.print();
 }
 
+// TODO: revise all subcommands and change to not print a newline before command data
 pub fn accepted_sync(
     entries: &[Entry],
     state: &State,
     yes: bool,
-    pending_version: bool,
-    same_version: bool,
+    has_pending_version: bool, // pending = new registry version to be installed
+    same_version: bool, // same version as current one, either by not having a pending version or typing the same one there
 ) -> AcceptSync {
     let action = Action::Sync;
     let needs_sync = |e: &Entry| !action.should_skip(state, e);
     let action_count = entries.iter().filter(|e| needs_sync(e)).count();
 
+    // has no action on packages (all of them are synced with the target version)
     if action_count == 0 {
-        if pending_version && !same_version {
+        if has_pending_version && !same_version {
             eprintln!();
 
             if entries.is_empty() {
@@ -393,8 +395,18 @@ pub fn accepted_sync(
             n => end!("All {} packages are already synced.", n),
         }
 
-        // version is same and no packages to sync: nothing to ask, bail out
+        // version is same and no packages to sync. nothing to ask, bail out
         return AcceptSync::No;
+    }
+
+    // show current version if the user has no pending version to install
+    if !has_pending_version {
+        let (version, is_latest) = current_registry_version(state);
+        step!(
+            "Current registry version is {}.{}",
+            version.quote(),
+            latest_marker(is_latest)
+        );
     }
 
     header!(
@@ -478,6 +490,14 @@ pub fn list_release_tags(tags: &[String], current: &str, page: u32) {
     }
 
     table.print();
+}
+
+pub fn current_registry_version(state: &State) -> (&str, bool) {
+    let is_latest = registry::fetch_latest_release()
+        .map(|r| r.tag == state.registry_tag)
+        .unwrap_or(false);
+
+    (&state.registry_tag, is_latest)
 }
 
 pub fn selection_error(a: Action) -> OperationResult {

@@ -414,14 +414,11 @@ pub fn sync_packages(
 
 pub fn registry_current() -> OperationResult {
     let (_, _, state, _lock) = prelude::prelude();
-
-    let is_latest = registry::fetch_latest_release()
-        .map(|r| r.tag == state.registry_tag)
-        .unwrap_or(false);
+    let (version, is_latest) = util::current_registry_version(&state);
 
     end!(
         "Current registry version is {}.{}",
-        state.registry_tag.quote(),
+        version.quote(),
         util::latest_marker(is_latest)
     );
 

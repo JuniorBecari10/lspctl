@@ -2,10 +2,9 @@ use crate::{
     consts,
     operations::{
         self,
-        model::OperationResult,
         model::{
-            DeleteArgs, DeleteSubcommand, InfoArgs, InstallArgs, ListArgs, RegistrySubcommand,
-            RemoveArgs, SearchArgs,
+            DeleteArgs, DeleteSubcommand, InfoArgs, InstallArgs, ListArgs, OperationResult,
+            PackageSubcommand, RegistrySubcommand, RegistrySyncArgs, RemoveArgs, SearchArgs,
         },
     },
 };
@@ -31,6 +30,11 @@ struct Cli {
 // also allow renaming links (unsafe operation; warn the user)
 #[derive(Subcommand)]
 enum Command {
+    /// Interact with packages
+    #[command(subcommand)]
+    #[command(visible_alias = "p", visible_alias = "pkg")]
+    Package(PackageSubcommand),
+
     /// Install packages
     #[command(visible_alias = "i")]
     Install(InstallArgs),
@@ -58,15 +62,29 @@ enum Command {
     #[command(subcommand)]
     #[command(visible_alias = "reg")]
     Registry(RegistrySubcommand),
+
+    /// Sync packages to registry
+    #[command(visible_alias = "sy")]
+    Sync(RegistrySyncArgs),
 }
 
 pub fn cli() -> OperationResult {
     match Cli::parse().command {
+        // aliases
         Command::Install(args) => operations::install(args),
         Command::Remove(args) => operations::remove(args),
         Command::List(args) => operations::list(args),
         Command::Search(args) => operations::search(args),
         Command::Info(args) => operations::info(args),
+        Command::Sync(args) => operations::registry_sync(args),
+
+        Command::Package(pkg) => match pkg {
+            PackageSubcommand::Install(args) => operations::install(args),
+            PackageSubcommand::Remove(args) => operations::remove(args),
+            PackageSubcommand::List(args) => operations::list(args),
+            PackageSubcommand::Search(args) => operations::search(args),
+            PackageSubcommand::Info(args) => operations::info(args),
+        },
 
         Command::Delete(DeleteArgs { command, flags }) => match command {
             DeleteSubcommand::Lockfile => operations::delete_lockfile(flags),
