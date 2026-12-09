@@ -10,7 +10,7 @@ use crate::{
     operations::util::ReleaseVersion,
     paths,
     registry::model::{RawRegistry, Registry, Release},
-    step,
+    start,
 };
 
 mod consts;
@@ -23,7 +23,7 @@ mod util;
 pub use consts::REGISTRY_FILE;
 
 pub fn download_latest_registry() -> anyhow::Result<String> {
-    step!("Fetching latest registry...");
+    start!("Fetching latest registry...");
 
     let release = fetch_latest_release()?;
     install_registry_from_release(&release)?;

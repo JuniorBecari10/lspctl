@@ -1,11 +1,20 @@
-/// `--> message`: major step marker. writes a '\n' before it.
+/// `--> message`: major step marker. arrow is green. writes a '\n' before it.
 #[macro_export]
 macro_rules! step {
     ($($arg:tt)*) => {
+        eprintln!();
+        $crate::start!($($arg)*);
+    };
+}
+
+/// `--> message`: marks the start of an operation. arrow is green.
+#[macro_export]
+macro_rules! start {
+    ($($arg:tt)*) => {
         eprintln!(
-            "\n {} {}",
+            " {} {}",
             colored::Colorize::bold(colored::Colorize::green("-->")),
-            format!($($arg)*)
+            format_args!($($arg)*)
         )
     };
 }
@@ -14,30 +23,30 @@ macro_rules! step {
 #[macro_export]
 macro_rules! note {
     ($($arg:tt)*) => {
-        eprintln!("     {}", format!($($arg)*))
+        eprintln!("     {}", format_args!($($arg)*))
     };
 }
 
-/// `--> message`: end marker for a step.
+/// `--> message`: end marker for a step. arrow is blue.
 #[macro_export]
 macro_rules! end {
     ($($arg:tt)*) => {
         eprintln!(
             " {} {}",
             colored::Colorize::bold(colored::Colorize::blue("-->")),
-            format!($($arg)*)
+            format_args!($($arg)*)
         )
     };
 }
 
-/// `--> message`: end marker for a step that didn't end well.
+/// `--> message`: end marker for a step that didn't end well. arrow is red.
 #[macro_export]
 macro_rules! end_error {
     ($($arg:tt)*) => {
         eprintln!(
             " {} {}",
             colored::Colorize::bold(colored::Colorize::red("-->")),
-            format!($($arg)*)
+            format_args!($($arg)*)
         )
     };
 }
@@ -49,11 +58,12 @@ macro_rules! error {
         eprintln!(
             "{} {}",
             colored::Colorize::bold(colored::Colorize::red("error:")),
-            format!($($arg)*)
+            format_args!($($arg)*)
         )
     };
 }
 
+/// `error!`, but ends the program.
 #[macro_export]
 macro_rules! fatal {
     ($($arg:tt)*) => {{
@@ -67,14 +77,23 @@ macro_rules! fatal {
     }};
 }
 
-/// ` * message`: header, usually at the start of a list. starts with '\n'
+/// ` * message`: footer, usually at the end of a list.
+#[macro_export]
+macro_rules! footer {
+    ($($arg:tt)*) => {
+        eprintln!();
+        $crate::header!($($arg)*);
+    };
+}
+
+/// ` * message`: header, usually at the start of a list.
 #[macro_export]
 macro_rules! header {
     ($($arg:tt)*) => {
         eprintln!(
-            "\n {} {}",
+            " {} {}",
             colored::Colorize::bold(colored::Colorize::blue("*")),
-            format!($($arg)*)
+            format_args!($($arg)*)
         )
     };
 }

@@ -14,6 +14,7 @@ use crate::{
         self,
         model::{Entry, Registry, Release},
     },
+    start,
     state::State,
     step,
     table::{self, Table, cell::Cell, row::Row},
@@ -402,7 +403,7 @@ pub fn accepted_sync(
     // show current version if the user has no pending version to install
     if !has_pending_version {
         let (version, is_latest) = current_registry_version(state);
-        step!(
+        start!(
             "Current registry version is {}.{}",
             version.quote(),
             latest_marker(is_latest)
@@ -557,7 +558,7 @@ pub fn announce_pending_version(release: &Release, is_latest: bool, state: &Stat
     if is_installed {
         end!("Version already installed; no need for re-installation.")
     } else {
-        step!(
+        start!(
             "Version to be set for registry: {}{}{}",
             release.tag.quote(),
             latest_marker(is_latest),

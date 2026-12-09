@@ -5,7 +5,7 @@ use std::{
 };
 
 use crate::{
-    disk, end, end_error, error, header,
+    disk, end, end_error, error, footer, header,
     log::Format,
     note,
     operations::{
@@ -75,7 +75,7 @@ fn execute_entries(
 
     let ok_plural = util::plural(ok_count, "package", "packages");
 
-    header!(
+    footer!(
         "Successfully {} {ok_count} {ok_plural}. {err_count} had errors.",
         action.past_participle(),
     );

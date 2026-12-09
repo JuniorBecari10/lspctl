@@ -8,9 +8,8 @@ use crate::{
         self,
         model::{Platform, Registry},
     },
-    setup,
+    setup, start,
     state::State,
-    step,
 };
 
 // register the PID, user and date/time of access inside the lock file?
@@ -96,7 +95,7 @@ pub fn acquire_lock() -> ProcessLock {
         Ok(()) => {}
 
         Err(TryLockError::WouldBlock) => {
-            step!(
+            start!(
                 "One instance of {} is already running. Waiting for the lock to be released...",
                 consts::APP_NAME // no quote!
             );
