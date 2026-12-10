@@ -8,7 +8,24 @@ use crate::{
         },
     },
 };
-use clap::{Parser, Subcommand};
+use clap::{
+    Parser, Subcommand,
+    builder::{
+        Styles,
+        styling::{AnsiColor, Effects},
+    },
+};
+
+fn styles() -> Styles {
+    Styles::styled()
+        .header(AnsiColor::Green.on_default() | Effects::BOLD)
+        .usage(AnsiColor::Green.on_default() | Effects::BOLD)
+        .literal(AnsiColor::Cyan.on_default() | Effects::BOLD)
+        .placeholder(AnsiColor::Blue.on_default())
+        .error(AnsiColor::Red.on_default() | Effects::BOLD)
+        .valid(AnsiColor::Green.on_default())
+        .invalid(AnsiColor::Yellow.on_default())
+}
 
 #[derive(Parser)]
 #[command(
@@ -16,6 +33,7 @@ use clap::{Parser, Subcommand};
     before_help = consts::BANNER,
     version = consts::APP_VERSION,
     about = consts::APP_DESC,
+    styles = styles(),
 )]
 struct Cli {
     #[command(subcommand)]
@@ -30,42 +48,42 @@ struct Cli {
 // also allow renaming links (unsafe operation; warn the user)
 #[derive(Subcommand)]
 enum Command {
-    /// Interact with packages
-    #[command(subcommand)]
-    #[command(visible_alias = "p", visible_alias = "pkg")]
-    Package(PackageSubcommand),
-
     /// Install packages
-    #[command(visible_alias = "i")]
+    #[command(alias = "i")]
     Install(InstallArgs),
 
     /// Remove packages
-    #[command(visible_alias = "r", visible_alias = "rm")]
+    #[command(alias = "r", alias = "rm")]
     Remove(RemoveArgs),
 
     /// List all packages or installed ones
-    #[command(visible_alias = "l")]
+    #[command(alias = "l")]
     List(ListArgs),
 
     /// Search all packages or installed ones
-    #[command(visible_alias = "s")]
+    #[command(alias = "s")]
     Search(SearchArgs),
 
     /// Get more information about packages
     Info(InfoArgs),
 
+    /// Sync packages to registry
+    #[command(alias = "sy")]
+    Sync(RegistrySyncArgs),
+
     /// Deletion-related utilities
-    #[command(visible_alias = "d", visible_alias = "del")]
+    #[command(alias = "d", alias = "del")]
     Delete(DeleteArgs),
+
+    /// Interact with packages
+    #[command(subcommand)]
+    #[command(alias = "p", alias = "pkg")]
+    Package(PackageSubcommand),
 
     /// Interact with the registry
     #[command(subcommand)]
-    #[command(visible_alias = "reg")]
+    #[command(alias = "reg")]
     Registry(RegistrySubcommand),
-
-    /// Sync packages to registry
-    #[command(visible_alias = "sy")]
-    Sync(RegistrySyncArgs),
 }
 
 pub fn cli() -> OperationResult {

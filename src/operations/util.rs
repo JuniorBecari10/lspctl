@@ -7,7 +7,7 @@ use colored::Colorize;
 use dialoguer::Confirm;
 
 use crate::{
-    end, end_error, header,
+    end, end_error, error, header,
     log::Format,
     operations::model::{Action, Marker, OperationResult, PackageSelection, VersionDisplay},
     registry::{
@@ -502,7 +502,7 @@ pub fn current_registry_version(state: &State) -> (&str, bool) {
 }
 
 pub fn selection_error(a: Action) -> OperationResult {
-    end_error!(
+    error!(
         "Specify {} / {} or one or more package names to {}.",
         "-a".quote(),
         "--all".quote(),

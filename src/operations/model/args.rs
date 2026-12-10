@@ -7,19 +7,19 @@ use clap::{Args, Subcommand, ValueEnum};
 #[derive(Subcommand, Debug)]
 pub enum PackageSubcommand {
     /// Install packages
-    #[command(visible_alias = "i")]
+    #[command(alias = "i")]
     Install(InstallArgs),
 
     /// Remove packages
-    #[command(visible_alias = "r", visible_alias = "rm")]
+    #[command(alias = "r", alias = "rm")]
     Remove(RemoveArgs),
 
     /// List all packages or installed ones
-    #[command(visible_alias = "l")]
+    #[command(alias = "l")]
     List(ListArgs),
 
     /// Search all packages or installed ones
-    #[command(visible_alias = "s")]
+    #[command(alias = "s")]
     Search(SearchArgs),
 
     /// Get more information about packages
@@ -136,19 +136,19 @@ pub struct DeleteFlags {
 #[derive(Subcommand, Debug)]
 pub enum RegistrySubcommand {
     /// Set the registry version with optional package syncing
-    #[command(visible_alias = "sv")]
+    #[command(alias = "sv")]
     SetVersion(RegistrySetVersionArgs),
 
     /// Sync packages to registry
-    #[command(visible_alias = "s", visible_alias = "sy")]
+    #[command(alias = "s", alias = "sy")]
     Sync(RegistrySyncArgs),
 
     /// Print currently installed registry
-    #[command(visible_alias = "c")]
+    #[command(alias = "c")]
     Current,
 
     /// List available registry versions
-    #[command(visible_alias = "l")]
+    #[command(alias = "l")]
     List(RegistryListArgs),
 }
 
