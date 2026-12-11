@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use bitflags::bitflags;
 use clap::{Args, Subcommand, ValueEnum};
 
 // TODO: add edit subcommand, to add and remove links etc.
@@ -100,6 +101,19 @@ pub struct SearchArgs {
     /// Write more info when listing; this will write more than one line per package
     #[arg(short, long)]
     pub verbose: bool,
+}
+
+pub enum ShowFilters {
+    All,
+    Options(ShowFilterOptions),
+}
+
+bitflags! {
+    #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+    pub struct ShowFilterOptions: u8 {
+        const BINS     = 1 << 0;
+        const VERSIONS = 1 << 1;
+    }
 }
 
 #[derive(Args, Debug)]

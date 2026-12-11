@@ -35,17 +35,21 @@ impl Entry {
         match installed_version.as_deref() {
             Some(installed) if installed != registry_version => {
                 fields
-                    .field("Registry Version", registry_version)
-                    .field("Installed Version", installed);
+                    .field("Registry Version", registry_version.cyan())
+                    .field("Installed Version", installed.green());
             }
             Some(_) => {
                 fields.field(
                     "Version",
-                    format!("{registry_version}  {}", "(matches registry)".green()),
+                    format!(
+                        "{}  {}",
+                        registry_version.green(),
+                        "(matches registry)".green()
+                    ),
                 );
             }
             None => {
-                fields.field("Version", registry_version);
+                fields.field("Version", registry_version.cyan());
             }
         }
 
