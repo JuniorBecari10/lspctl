@@ -101,6 +101,7 @@ pub struct SearchArgs {
     #[arg(short, long)]
     pub verbose: bool,
 }
+
 #[derive(Args, Debug)]
 pub struct InfoArgs {
     /// List of packages to list information about
